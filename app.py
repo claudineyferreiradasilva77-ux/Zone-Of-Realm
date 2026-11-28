@@ -1,581 +1,407 @@
-import hmac
-import json
 import os
-import re
-import secrets
 import sqlite3
+import secrets
+import string
 from datetime import datetime, timezone
 from pathlib import Path
 
-from pyramid.config import Configurator
-from pyramid.response import Response
-from waitress import serve
+from flask import Flask, request, jsonify, send_from_directory
 
+app = Flask(__name__)
 BASE_DIR = Path(__file__).resolve().parent
-DB_PATH = Path(os.environ.get("DB_PATH", str(BASE_DIR / "zorvanyx.db")))
-CHAVE_PIX = os.environ.get("CHAVE_PIX", "").strip()
-NOME_RECEBEDOR = os.environ.get("NOME_RECEBEDOR", "ZORVANYX SERVER").strip()
-CIDADE_RECEBEDOR = os.environ.get("CIDADE_RECEBEDOR", "CACU").strip()
-DISCORD_LINK = os.environ.get("DISCORD_LINK", "").strip()
+DB_PATH = BASE_DIR / "zorvanyx.db"
+
 ADMIN_KEY = os.environ.get("ADMIN_KEY", "").strip()
+CHAVE_PIX = os.environ.get("CHAVE_PIX", "").strip()
+NOME_RECEBEDOR = os.environ.get("NOME_RECEBEDOR", "ZORVANYX").strip()
+DISCORD_LINK = os.environ.get("DISCORD_LINK", "").strip()
 
-PLANOS = {
-    "normal": {"nome": "VIP Normal", "valor": 8.00},
-    "premium": {"nome": "VIP Premium", "valor": 29.90}
-}
-NICK_RE = re.compile(r"^[A-Za-z0-9_]{3,16}$")
+PRODUCTS = [
+    {"id": "vip_normal", "name": "VIP Normal", "category": "VIPs", "price": 8.00, "description": "VIP por 30 dias, baú de pet raro e acesso ao /vipkit1."},
+    {"id": "vip_premium", "name": "VIP Premium", "category": "VIPs", "price": 29.90, "description": "VIP por 30 dias, baú de pet raro e acesso aos kits VIP."},
+    {"id": "caixa_comum", "name": "Caixa Comum", "category": "Caixas!", "price": 3.00, "description": "Caixa com recompensas comuns."},
+    {"id": "caixa_rara", "name": "Caixa Rara", "category": "Caixas!", "price": 6.00, "description": "Caixa com recompensas raras."},
+    {"id": "caixa_epica", "name": "Caixa Épica", "category": "Caixas!", "price": 10.00, "description": "Caixa com recompensas épicas."},
+    {"id": "caixa_lendaria", "name": "Caixa Lendária", "category": "Caixas!", "price": 20.00, "description": "Caixa com garantia de receber um item OP."},
+    {"id": "bau_pet_raro", "name": "Baú de Pet Raro", "category": "Baús de pet!", "price": 8.00, "description": "Baú especial de pet raro."},
+    {"id": "kit_1", "name": "Kit 1", "category": "Kits!", "price": 5.00, "description": "Kit especial para sua aventura."},
+    {"id": "kit_2", "name": "Kit 2", "category": "Kits!", "price": 8.00, "description": "Kit especial para sua aventura."},
+    {"id": "kit_3", "name": "Kit 3", "category": "Kits!", "price": 12.00, "description": "Kit especial para sua aventura."},
+    {"id": "kit_4", "name": "Kit 4", "category": "Kits!", "price": 16.00, "description": "Kit especial para sua aventura."},
+    {"id": "kit_5", "name": "Kit 5", "category": "Kits!", "price": 20.00, "description": "Kit especial para sua aventura."},
+]
 
 
-def agora():
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+def now_text():
+    return datetime.now(timezone.utc).isoformat()
 
 
 def db():
-    con = sqlite3.connect(DB_PATH)
-    con.row_factory = sqlite3.Row
-    return con
+    connection = sqlite3.connect(DB_PATH)
+    connection.row_factory = sqlite3.Row
+    return connection
 
 
-def iniciar_banco():
+def initialize_database():
     with db() as con:
-        con.execute("""CREATE TABLE IF NOT EXISTS pedidos (
-            id TEXT PRIMARY KEY, nick TEXT NOT NULL, tipo_conta TEXT NOT NULL,
-            plano TEXT NOT NULL, valor REAL NOT NULL, status TEXT NOT NULL,
-            criado TEXT NOT NULL, confirmado TEXT, chat_token TEXT NOT NULL
-        )""")
-        con.execute("""CREATE TABLE IF NOT EXISTS mensagens (
-            id INTEGER PRIMARY KEY AUTOINCREMENT, pedido_id TEXT NOT NULL,
-            remetente TEXT NOT NULL CHECK(remetente IN ('COMPRADOR','ADMIN')),
-            mensagem TEXT NOT NULL, criado TEXT NOT NULL,
-            FOREIGN KEY(pedido_id) REFERENCES pedidos(id)
-        )""")
-        con.execute("""CREATE TABLE IF NOT EXISTS denuncias (
-            id INTEGER PRIMARY KEY AUTOINCREMENT, pedido_id TEXT NOT NULL,
-            motivo TEXT NOT NULL, detalhes TEXT NOT NULL, criado TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT 'NOVA',
-            FOREIGN KEY(pedido_id) REFERENCES pedidos(id)
-        )""")
+        con.executescript("""
+        CREATE TABLE IF NOT EXISTS orders (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            code TEXT UNIQUE NOT NULL,
+            access_token TEXT NOT NULL,
+            nickname TEXT NOT NULL,
+            account_type TEXT NOT NULL,
+            product_id TEXT NOT NULL,
+            product_name TEXT NOT NULL,
+            price REAL NOT NULL,
+            status TEXT NOT NULL DEFAULT 'AGUARDANDO PIX',
+            created_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS messages (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            order_code TEXT NOT NULL,
+            sender TEXT NOT NULL,
+            message TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS reports (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            nickname TEXT NOT NULL,
+            subject TEXT NOT NULL,
+            description TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'PENDENTE',
+            created_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS reviews (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            nickname TEXT NOT NULL,
+            rating INTEGER NOT NULL,
+            comment TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS updates (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            content TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        """)
 
 
-def campo(tag, value):
-    value = str(value)
-    return f"{tag}{len(value):02d}{value}"
+def make_code(length=8):
+    alphabet = string.ascii_uppercase + string.digits
+    return "".join(secrets.choice(alphabet) for _ in range(length))
 
 
-def crc16(payload):
-    crc = 0xFFFF
-    for byte in payload.encode("utf-8"):
-        crc ^= byte << 8
-        for _ in range(8):
-            crc = ((crc << 1) ^ 0x1021) & 0xFFFF if crc & 0x8000 else (crc << 1) & 0xFFFF
-    return f"{crc:04X}"
+def admin_required():
+    supplied = request.headers.get("X-Admin-Key", "")
+    return bool(ADMIN_KEY) and secrets.compare_digest(supplied, ADMIN_KEY)
 
 
-def gerar_pix(valor, txid):
-    if not CHAVE_PIX:
-        raise ValueError("A variável CHAVE_PIX não foi configurada no Render.")
-
-    gui = campo("00", "br.gov.bcb.pix") + campo("01", CHAVE_PIX)
-    txid = re.sub(r"[^A-Za-z0-9]", "", txid)[:25] or "ZORVANYX"
-
-    payload = (
-        campo("00", "01")
-        + campo("26", gui)
-        + campo("52", "0000")
-        + campo("53", "986")
-        + campo("54", f"{valor:.2f}")
-        + campo("58", "BR")
-        + campo("59", NOME_RECEBEDOR[:25].upper())
-        + campo("60", CIDADE_RECEBEDOR[:15].upper())
-        + campo("62", campo("05", txid))
-        + "6304"
-    )
-    return payload + crc16(payload)
+def error(message, status=400):
+    return jsonify({"ok": False, "error": message}), status
 
 
-def json_response(data, status=200):
-    return Response(json_body=data, status=status)
+@app.get("/")
+def home():
+    return send_from_directory(BASE_DIR, "index.html")
 
 
-def body_json(request):
-    try:
-        return request.json_body
-    except Exception:
-        return {}
-
-
-def admin_ok(request):
-    sent = request.headers.get("X-Admin-Key", "")
-    return bool(ADMIN_KEY) and hmac.compare_digest(sent, ADMIN_KEY)
-
-
-def order_for_token(pedido_id, token):
-    with db() as con:
-        row = con.execute(
-            "SELECT * FROM pedidos WHERE id=?",
-            (pedido_id,)
-        ).fetchone()
-
-    if not row or not token or not hmac.compare_digest(row["chat_token"], token):
-        return None
-    return row
-
-
-def home(request):
-    return Response(
-        (BASE_DIR / "index.html").read_text(encoding="utf-8"),
-        content_type="text/html",
-        charset="utf-8"
-    )
-
-
-def admin_page(request):
-    return Response(ADMIN_HTML, content_type="text/html", charset="utf-8")
-
-
-def criar_pedido(request):
-    data = body_json(request)
-    nick = str(data.get("nick", "")).strip()
-    plano = str(data.get("plano", "")).lower()
-    tipo = str(data.get("tipo_conta", "")).lower()
-
-    if not NICK_RE.fullmatch(nick):
-        return json_response({
-            "erro": "Nick inválido. Use de 3 a 16 letras, números ou _."
-        }, 400)
-
-    if plano not in PLANOS or tipo not in ("java_original", "tlauncher"):
-        return json_response({
-            "erro": "Confira o plano e o tipo de conta selecionados."
-        }, 400)
-
-    pedido_id = secrets.token_urlsafe(9)
-    token = secrets.token_urlsafe(32)
-    valor = PLANOS[plano]["valor"]
-
-    try:
-        pix = gerar_pix(valor, pedido_id[:20])
-    except ValueError as exc:
-        return json_response({"erro": str(exc)}, 503)
-
-    with db() as con:
-        con.execute(
-            """INSERT INTO pedidos
-            (id,nick,tipo_conta,plano,valor,status,criado,chat_token)
-            VALUES(?,?,?,?,?,?,?,?)""",
-            (
-                pedido_id, nick, tipo, plano, valor,
-                "PENDENTE", agora(), token
-            )
-        )
-
-    return json_response({
-        "id": pedido_id,
-        "chat_token": token,
-        "nick": nick,
-        "plano": PLANOS[plano]["nome"],
-        "valor": valor,
-        "pix": pix,
-        "discord": DISCORD_LINK,
-        "aviso": "O pagamento é conferido manualmente. Guarde o código do pedido e o acesso ao chat."
-    }, 201)
-
-
-def comprador_chat(request):
-    pedido_id = request.matchdict["pedido_id"]
-    token = request.headers.get("X-Chat-Token", "")
-    order = order_for_token(pedido_id, token)
-
-    if not order:
-        return json_response({
-            "erro": "Pedido ou acesso ao chat inválido."
-        }, 403)
-
-    if request.method == "POST":
-        msg = str(body_json(request).get("mensagem", "")).strip()
-
-        if not msg or len(msg) > 1000:
-            return json_response({
-                "erro": "A mensagem deve ter de 1 a 1000 caracteres."
-            }, 400)
-
-        with db() as con:
-            con.execute(
-                """INSERT INTO mensagens
-                (pedido_id,remetente,mensagem,criado)
-                VALUES(?,?,?,?)""",
-                (pedido_id, "COMPRADOR", msg, agora())
-            )
-
-    with db() as con:
-        rows = con.execute(
-            """SELECT remetente,mensagem,criado
-            FROM mensagens WHERE pedido_id=? ORDER BY id""",
-            (pedido_id,)
-        ).fetchall()
-
-    return json_response({
-        "pedido": {
-            "id": order["id"],
-            "nick": order["nick"],
-            "plano": order["plano"],
-            "status": order["status"]
-        },
-        "mensagens": [dict(r) for r in rows]
+@app.get("/api/config")
+def public_config():
+    return jsonify({
+        "pix_key": CHAVE_PIX,
+        "pix_receiver": NOME_RECEBEDOR,
+        "discord_link": DISCORD_LINK
     })
 
 
-def denunciar(request):
-    data = body_json(request)
-    pedido_id = request.matchdict["pedido_id"]
+@app.get("/api/products")
+def get_products():
+    return jsonify({"products": PRODUCTS})
 
-    order = order_for_token(
-        pedido_id,
-        request.headers.get("X-Chat-Token", "")
-    )
 
-    if not order:
-        return json_response({
-            "erro": "Pedido ou acesso inválido."
-        }, 403)
+@app.post("/api/orders")
+def create_order():
+    data = request.get_json(silent=True) or {}
 
-    motivo = str(data.get("motivo", "")).strip()[:80]
-    detalhes = str(data.get("detalhes", "")).strip()[:1200]
+    nickname = str(data.get("nickname", "")).strip()
+    account_type = str(data.get("account_type", "")).strip().lower()
+    product_id = str(data.get("product_id", "")).strip()
 
-    if not motivo or not detalhes:
-        return json_response({
-            "erro": "Informe o motivo e os detalhes da denúncia."
-        }, 400)
+    if not 3 <= len(nickname) <= 16:
+        return error("Digite um nick válido do Minecraft.")
+    if account_type not in ("original", "pirata"):
+        return error("Escolha Original ou TLauncher.")
+    product = next((p for p in PRODUCTS if p["id"] == product_id), None)
+    if not product:
+        return error("Produto não encontrado.")
+
+    code = make_code()
+    token = secrets.token_urlsafe(24)
 
     with db() as con:
-        con.execute(
-            """INSERT INTO denuncias
-            (pedido_id,motivo,detalhes,criado)
-            VALUES(?,?,?,?)""",
-            (pedido_id, motivo, detalhes, agora())
-        )
+        con.execute("""
+            INSERT INTO orders
+            (code, access_token, nickname, account_type, product_id,
+             product_name, price, status, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 'AGUARDANDO PIX', ?)
+        """, (
+            code, token, nickname, account_type, product["id"],
+            product["name"], product["price"], now_text()
+        ))
 
-    return json_response({
+    return jsonify({
         "ok": True,
-        "mensagem": "Denúncia enviada para análise."
-    }, 201)
+        "code": code,
+        "access_token": token,
+        "nickname": nickname,
+        "product": product["name"],
+        "price": product["price"],
+        "status": "AGUARDANDO PIX",
+        "pix_key": CHAVE_PIX,
+        "pix_receiver": NOME_RECEBEDOR
+    }), 201
 
 
-def admin_pedidos(request):
-    if not admin_ok(request):
-        return json_response({"erro": "Acesso não autorizado."}, 401)
+def find_order_access(con, code, token):
+    return con.execute(
+        "SELECT * FROM orders WHERE code = ? AND access_token = ?",
+        (code, token)
+    ).fetchone()
 
+
+@app.get("/api/orders/<code>")
+def get_order(code):
+    token = request.args.get("token", "")
     with db() as con:
-        rows = con.execute(
-            """SELECT id,nick,tipo_conta,plano,valor,status,criado,confirmado
-            FROM pedidos ORDER BY criado DESC LIMIT 200"""
-        ).fetchall()
-
-    return json_response({"pedidos": [dict(r) for r in rows]})
-
-
-def admin_confirmar(request):
-    if not admin_ok(request):
-        return json_response({"erro": "Acesso não autorizado."}, 401)
-
-    pedido_id = request.matchdict["pedido_id"]
-
-    with db() as con:
-        cur = con.execute(
-            """UPDATE pedidos SET status='PAGO', confirmado=?
-            WHERE id=? AND status='PENDENTE'""",
-            (agora(), pedido_id)
-        )
-
-    if not cur.rowcount:
-        return json_response({
-            "erro": "Pedido não encontrado ou já processado."
-        }, 404)
-
-    return json_response({
-        "ok": True,
-        "mensagem": "Pagamento marcado como conferido. Faça a entrega manual no servidor."
-    })
-
-
-def admin_chats(request):
-    if not admin_ok(request):
-        return json_response({"erro": "Acesso não autorizado."}, 401)
-
-    with db() as con:
-        rows = con.execute(
-            """SELECT p.id,p.nick,p.plano,p.status,
-            (SELECT mensagem FROM mensagens m
-             WHERE m.pedido_id=p.id ORDER BY m.id DESC LIMIT 1) ultima
-            FROM pedidos p ORDER BY p.criado DESC LIMIT 200"""
-        ).fetchall()
-
-    return json_response({"chats": [dict(r) for r in rows]})
-
-
-def admin_chat(request):
-    if not admin_ok(request):
-        return json_response({"erro": "Acesso não autorizado."}, 401)
-
-    pedido_id = request.matchdict["pedido_id"]
-
-    with db() as con:
-        order = con.execute(
-            "SELECT id,nick,plano,status FROM pedidos WHERE id=?",
-            (pedido_id,)
-        ).fetchone()
-
+        order = find_order_access(con, code, token)
         if not order:
-            return json_response({"erro": "Pedido não encontrado."}, 404)
+            return error("Pedido não encontrado ou código de acesso inválido.", 404)
+        return jsonify({
+            "code": order["code"],
+            "nickname": order["nickname"],
+            "product": order["product_name"],
+            "price": order["price"],
+            "status": order["status"],
+            "created_at": order["created_at"]
+        })
 
-        if request.method == "POST":
-            msg = str(body_json(request).get("mensagem", "")).strip()
 
-            if not msg or len(msg) > 1000:
-                return json_response({"erro": "Mensagem inválida."}, 400)
-
-            con.execute(
-                """INSERT INTO mensagens
-                (pedido_id,remetente,mensagem,criado)
-                VALUES(?,?,?,?)""",
-                (pedido_id, "ADMIN", msg, agora())
-            )
-
+@app.get("/api/orders/<code>/messages")
+def get_messages(code):
+    token = request.args.get("token", "")
+    with db() as con:
+        if not find_order_access(con, code, token):
+            return error("Acesso ao pedido inválido.", 403)
         rows = con.execute(
-            """SELECT remetente,mensagem,criado
-            FROM mensagens WHERE pedido_id=? ORDER BY id""",
-            (pedido_id,)
+            "SELECT sender, message, created_at FROM messages WHERE order_code = ? ORDER BY id",
+            (code,)
         ).fetchall()
-
-    return json_response({
-        "pedido": dict(order),
-        "mensagens": [dict(r) for r in rows]
-    })
+    return jsonify({"messages": [dict(row) for row in rows]})
 
 
-def admin_denuncias(request):
-    if not admin_ok(request):
-        return json_response({"erro": "Acesso não autorizado."}, 401)
+@app.post("/api/orders/<code>/messages")
+def send_message(code):
+    data = request.get_json(silent=True) or {}
+    token = str(data.get("token", ""))
+    message = str(data.get("message", "")).strip()
+
+    if not message or len(message) > 1000:
+        return error("A mensagem deve ter entre 1 e 1000 caracteres.")
 
     with db() as con:
+        if not find_order_access(con, code, token):
+            return error("Acesso ao pedido inválido.", 403)
+        con.execute(
+            "INSERT INTO messages (order_code, sender, message, created_at) VALUES (?, 'CLIENTE', ?, ?)",
+            (code, message, now_text())
+        )
+    return jsonify({"ok": True})
+
+
+@app.post("/api/reports")
+def create_report():
+    data = request.get_json(silent=True) or {}
+    nickname = str(data.get("nickname", "")).strip()
+    subject = str(data.get("subject", "")).strip()
+    description = str(data.get("description", "")).strip()
+
+    if not nickname or not subject or not description:
+        return error("Preencha nick, assunto e descrição.")
+    if len(description) > 2000:
+        return error("A denúncia é muito longa.")
+
+    with db() as con:
+        con.execute(
+            "INSERT INTO reports (nickname, subject, description, created_at) VALUES (?, ?, ?, ?)",
+            (nickname, subject, description, now_text())
+        )
+    return jsonify({"ok": True, "message": "Denúncia enviada para análise."}), 201
+
+
+@app.get("/api/reviews")
+def get_reviews():
+    with db() as con:
         rows = con.execute(
-            """SELECT d.id,d.pedido_id,p.nick,d.motivo,d.detalhes,
-            d.criado,d.status
-            FROM denuncias d JOIN pedidos p ON p.id=d.pedido_id
-            ORDER BY d.id DESC LIMIT 200"""
+            "SELECT nickname, rating, comment, created_at FROM reviews ORDER BY id DESC LIMIT 50"
         ).fetchall()
-
-    return json_response({"denuncias": [dict(r) for r in rows]})
-
-
-ADMIN_HTML = r'''<!doctype html>
-<html lang="pt-BR">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ZORVANYX • Administração</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#050812;color:#eaf2ff;font:15px system-ui;padding:24px}
-.wrap{max-width:1100px;margin:auto}
-.panel{background:#0d1728;border:1px solid #233b5a;border-radius:18px;padding:20px;margin:16px 0}
-input,textarea,button{font:inherit;border-radius:10px;padding:11px;border:1px solid #29415f;background:#07101e;color:white}
-button{cursor:pointer;background:#087eaa;border:0;font-weight:700;margin:4px}
-button:hover{filter:brightness(1.2)}
-.muted{color:#9db0c9}
-.item{border-top:1px solid #26364b;padding:14px 0;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
-.item strong{color:#55d8ff}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
-#login{display:flex;gap:8px;flex-wrap:wrap}
-textarea{width:100%;min-height:70px}
-pre{white-space:pre-wrap;word-break:break-word}
-</style>
-
-<div class="wrap">
-<h1>✦ ZORVANYX <span style="color:#55d8ff">ADMIN</span></h1>
-<p class="muted">Pedidos, conversas privadas e denúncias. Confirme o PIX no banco antes de aprovar.</p>
-
-<div class="panel" id="login">
-<input id="key" type="password" placeholder="Chave administrativa" autocomplete="current-password">
-<button onclick="entrar()">Entrar</button>
-<span id="msg" class="muted"></span>
-</div>
-
-<div id="app" hidden>
-<div class="cols">
-<section class="panel">
-<h2>Pedidos</h2>
-<div id="orders"></div>
-</section>
-
-<section class="panel">
-<h2>Conversas</h2>
-<div id="chats"></div>
-<div id="chatbox"></div>
-</section>
-</div>
-
-<section class="panel">
-<h2>Denúncias recebidas</h2>
-<div id="reports"></div>
-</section>
-</div>
-</div>
-
-<script>
-let key='';
-const H=()=>({'Content-Type':'application/json','X-Admin-Key':key});
-
-async function api(url,opt={}){
-    let r=await fetch(url,{...opt,headers:{...H(),...(opt.headers||{})}});
-    let d=await r.json();
-    if(!r.ok)throw Error(d.erro||'Falha');
-    return d;
-}
-
-async function entrar(){
-    key=document.getElementById('key').value;
-    try{
-        await carregar();
-        document.getElementById('app').hidden=false;
-        document.getElementById('msg').textContent='Acesso autorizado';
-    }catch(e){
-        document.getElementById('msg').textContent=e.message;
-        key='';
-    }
-}
-
-async function carregar(){
-    let [p,c,d]=await Promise.all([
-        api('/admin/pedidos'),
-        api('/admin/chats'),
-        api('/admin/denuncias')
-    ]);
-
-    document.getElementById('orders').innerHTML=p.pedidos.map(x=>`
-        <div class="item">
-            <div>
-                <strong>${esc(x.nick)}</strong> • ${esc(x.plano)} • R$ ${Number(x.valor).toFixed(2)}
-                <br><small>${esc(x.id)} | ${esc(x.tipo_conta)} | ${esc(x.status)}</small>
-            </div>
-            ${x.status==='PENDENTE'?`<button onclick="confirmar('${x.id}')">Confirmar PIX</button>`:''}
-            <button onclick="abrirChat('${x.id}')">Abrir chat</button>
-        </div>
-    `).join('')||'Nenhum pedido.';
-
-    document.getElementById('chats').innerHTML=c.chats.map(x=>`
-        <div class="item">
-            <div>
-                <strong>${esc(x.nick)}</strong>
-                <br><small>${esc(x.id)} • ${esc(x.status)}</small>
-            </div>
-            <button onclick="abrirChat('${x.id}')">Conversar</button>
-        </div>
-    `).join('')||'Sem conversas.';
-
-    document.getElementById('reports').innerHTML=d.denuncias.map(x=>`
-        <div class="item">
-            <div>
-                <strong>#${x.id} • ${esc(x.nick)}</strong> — ${esc(x.motivo)}
-                <br><small>${esc(x.pedido_id)} • ${esc(x.criado)}</small>
-                <p>${esc(x.detalhes)}</p>
-            </div>
-        </div>
-    `).join('')||'Nenhuma denúncia.';
-}
-
-function esc(s){
-    return String(s??'').replace(/[&<>"']/g,c=>({
-        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
-    }[c]));
-}
-
-async function confirmar(id){
-    if(!confirm('Você conferiu o PIX no banco e deseja marcar este pedido como pago?'))return;
-    try{
-        await api('/admin/confirmar/'+id,{method:'POST'});
-        await carregar();
-        alert('Pagamento confirmado. Faça a entrega manual no Minecraft.');
-    }catch(e){
-        alert(e.message);
-    }
-}
-
-async function abrirChat(id){
-    try{
-        let d=await api('/admin/chat/'+id);
-        document.getElementById('chatbox').innerHTML=`
-            <h3>Chat: ${esc(d.pedido.nick)}</h3>
-            <div class="panel">
-                ${d.mensagens.map(m=>`<p><b>${esc(m.remetente)}:</b> ${esc(m.mensagem)}</p>`).join('')||'Sem mensagens ainda.'}
-            </div>
-            <textarea id="reply" placeholder="Escreva para o comprador"></textarea>
-            <button onclick="responder('${id}')">Enviar mensagem</button>
-        `;
-    }catch(e){
-        alert(e.message);
-    }
-}
-
-async function responder(id){
-    let mensagem=document.getElementById('reply').value;
-    try{
-        await api('/admin/chat/'+id,{
-            method:'POST',
-            body:JSON.stringify({mensagem})
-        });
-        await abrirChat(id);
-    }catch(e){
-        alert(e.message);
-    }
-}
-</script>
-</html>'''
+    return jsonify({"reviews": [dict(row) for row in rows]})
 
 
-def main():
-    iniciar_banco()
+@app.post("/api/reviews")
+def create_review():
+    data = request.get_json(silent=True) or {}
+    nickname = str(data.get("nickname", "")).strip()
+    comment = str(data.get("comment", "")).strip()
+    try:
+        rating = int(data.get("rating", 0))
+    except (ValueError, TypeError):
+        rating = 0
 
-    with Configurator() as config:
-        config.add_route("home", "/")
-        config.add_route("order", "/api/pedidos")
-        config.add_route("buyer_chat", "/api/chat/{pedido_id}")
-        config.add_route("report", "/api/denuncia/{pedido_id}")
-        config.add_route("admin", "/admin")
-        config.add_route("admin_orders", "/admin/pedidos")
-        config.add_route("admin_confirm", "/admin/confirmar/{pedido_id}")
-        config.add_route("admin_chats", "/admin/chats")
-        config.add_route("admin_chat", "/admin/chat/{pedido_id}")
-        config.add_route("admin_reports", "/admin/denuncias")
+    if not nickname or not comment:
+        return error("Preencha seu nick e sua avaliação.")
+    if rating < 1 or rating > 5:
+        return error("A nota deve ser de 1 a 5.")
+    if len(comment) > 1000:
+        return error("A avaliação é muito longa.")
 
-        config.add_view(home, route_name="home")
-        config.add_view(criar_pedido, route_name="order", request_method="POST")
-        config.add_view(
-            comprador_chat,
-            route_name="buyer_chat",
-            request_method=["GET", "POST"]
+    with db() as con:
+        con.execute(
+            "INSERT INTO reviews (nickname, rating, comment, created_at) VALUES (?, ?, ?, ?)",
+            (nickname, rating, comment, now_text())
         )
-        config.add_view(denunciar, route_name="report", request_method="POST")
-        config.add_view(admin_page, route_name="admin")
-        config.add_view(admin_pedidos, route_name="admin_orders")
-        config.add_view(
-            admin_confirmar,
-            route_name="admin_confirm",
-            request_method="POST"
+    return jsonify({"ok": True, "message": "Avaliação enviada!"}), 201
+
+
+@app.get("/api/updates")
+def get_updates():
+    with db() as con:
+        rows = con.execute(
+            "SELECT title, content, created_at FROM updates ORDER BY id DESC LIMIT 30"
+        ).fetchall()
+    return jsonify({"updates": [dict(row) for row in rows]})
+
+
+# ---------------- ADMINISTRAÇÃO ----------------
+
+@app.get("/api/admin/orders")
+def admin_orders():
+    if not admin_required():
+        return error("Acesso administrativo negado.", 401)
+    with db() as con:
+        rows = con.execute("SELECT * FROM orders ORDER BY id DESC").fetchall()
+    return jsonify({"orders": [dict(row) for row in rows]})
+
+
+@app.post("/api/admin/orders/<code>/confirm")
+def admin_confirm_order(code):
+    if not admin_required():
+        return error("Acesso administrativo negado.", 401)
+    with db() as con:
+        result = con.execute(
+            "UPDATE orders SET status = 'PAGAMENTO CONFIRMADO' WHERE code = ?",
+            (code,)
         )
-        config.add_view(admin_chats, route_name="admin_chats")
-        config.add_view(
-            admin_chat,
-            route_name="admin_chat",
-            request_method=["GET", "POST"]
+        if result.rowcount == 0:
+            return error("Pedido não encontrado.", 404)
+    return jsonify({"ok": True})
+
+
+@app.post("/api/admin/orders/<code>/delivered")
+def admin_deliver_order(code):
+    if not admin_required():
+        return error("Acesso administrativo negado.", 401)
+    with db() as con:
+        result = con.execute(
+            "UPDATE orders SET status = 'ENTREGUE' WHERE code = ?",
+            (code,)
         )
-        config.add_view(admin_denuncias, route_name="admin_reports")
+        if result.rowcount == 0:
+            return error("Pedido não encontrado.", 404)
+    return jsonify({"ok": True})
 
-        app = config.make_wsgi_app()
 
-    port = int(os.environ.get("PORT", "8080"))
-    print(f"ZORVANYX iniciado na porta {port}")
-    serve(app, host="0.0.0.0", port=port)
+@app.get("/api/admin/reports")
+def admin_reports():
+    if not admin_required():
+        return error("Acesso administrativo negado.", 401)
+    with db() as con:
+        rows = con.execute("SELECT * FROM reports ORDER BY id DESC").fetchall()
+    return jsonify({"reports": [dict(row) for row in rows]})
 
+
+@app.get("/api/admin/messages")
+def admin_messages():
+    if not admin_required():
+        return error("Acesso administrativo negado.", 401)
+    with db() as con:
+        rows = con.execute("""
+            SELECT messages.*, orders.nickname
+            FROM messages
+            LEFT JOIN orders ON orders.code = messages.order_code
+            ORDER BY messages.id DESC
+        """).fetchall()
+    return jsonify({"messages": [dict(row) for row in rows]})
+
+
+@app.post("/api/admin/messages/<code>")
+def admin_reply(code):
+    if not admin_required():
+        return error("Acesso administrativo negado.", 401)
+    data = request.get_json(silent=True) or {}
+    message = str(data.get("message", "")).strip()
+    if not message or len(message) > 1000:
+        return error("Mensagem inválida.")
+
+    with db() as con:
+        exists = con.execute("SELECT id FROM orders WHERE code = ?", (code,)).fetchone()
+        if not exists:
+            return error("Pedido não encontrado.", 404)
+        con.execute(
+            "INSERT INTO messages (order_code, sender, message, created_at) VALUES (?, 'VENDEDOR', ?, ?)",
+            (code, message, now_text())
+        )
+    return jsonify({"ok": True})
+
+
+@app.post("/api/admin/updates")
+def admin_create_update():
+    if not admin_required():
+        return error("Acesso administrativo negado.", 401)
+    data = request.get_json(silent=True) or {}
+    title = str(data.get("title", "")).strip()
+    content = str(data.get("content", "")).strip()
+    if not title or not content:
+        return error("Preencha título e conteúdo.")
+    with db() as con:
+        con.execute(
+            "INSERT INTO updates (title, content, created_at) VALUES (?, ?, ?)",
+            (title, content, now_text())
+        )
+    return jsonify({"ok": True}), 201
+
+
+@app.get("/api/admin/reviews")
+def admin_reviews():
+    if not admin_required():
+        return error("Acesso administrativo negado.", 401)
+    with db() as con:
+        rows = con.execute("SELECT * FROM reviews ORDER BY id DESC").fetchall()
+    return jsonify({"reviews": [dict(row) for row in rows]})
+
+
+@app.get("/health")
+def health():
+    return jsonify({"ok": True, "service": "ZORVANYX"})
+
+
+initialize_database()
 
 if __name__ == "__main__":
-    main()
+    port = int(os.environ.get("PORT", "8080"))
+    app.run(host="0.0.0.0", port=port)
