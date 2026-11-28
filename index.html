@@ -1,503 +1,752 @@
-
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#050711">
-<title>ZORVANYX • Portal Oficial</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZORVANYX — Loja Oficial</title>
 <style>
-:root{--bg:#050711;--panel:#0b1222;--line:#1e3452;--blue:#45d5ff;--gold:#ffd166;--muted:#9aabc3}
+:root {
+    --bg:#070b16;
+    --panel:#101a2e;
+    --panel2:#14223b;
+    --blue:#39a9ff;
+    --purple:#9165ff;
+    --text:#f4f7ff;
+    --muted:#9baac5;
+    --green:#37d996;
+    --border:rgba(130,170,255,.15);
+}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:radial-gradient(ellipse at 50% -10%,#10274a 0,#070d1b 42%,#03050b 100%);color:#eef6ff;font-family:Inter,Segoe UI,system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
-canvas{position:fixed;inset:0;pointer-events:none;z-index:0}
-.page{position:relative;z-index:1;max-width:1180px;margin:auto;padding:24px}
-.top{display:flex;justify-content:space-between;align-items:center;gap:16px}
-.brand{font-weight:1000;letter-spacing:4px;font-size:20px}
-.brand b{color:var(--blue)}
-.tiny{color:var(--muted);font-size:12px;letter-spacing:2px}
-.hero{text-align:center;padding:48px 0 26px}
-.eyebrow{display:inline-flex;border:1px solid #24486b;border-radius:99px;padding:8px 14px;color:var(--blue);font-size:12px;letter-spacing:2px;background:#0a1a2caa}
-.hero h1{font-size:clamp(40px,8vw,82px);line-height:1;margin:20px 0 14px;letter-spacing:5px;text-shadow:0 0 34px #26bfff55}
-.hero p{color:var(--muted);max-width:650px;margin:0 auto;line-height:1.7}
-.globe-wrap{height:280px;display:grid;place-items:center;perspective:800px;margin:5px auto 24px}
-.globe{width:220px;height:220px;border-radius:50%;position:relative;transform-style:preserve-3d;background:radial-gradient(circle at 32% 28%,#5ee7ff 0,#1479b5 18%,#092b59 48%,#030916 76%);box-shadow:inset -22px -16px 45px #000b,0 0 45px #1bbdff66,0 0 100px #1765b344;animation:float 6s ease-in-out infinite}
-.globe:before,.globe:after{content:"";position:absolute;inset:-9px;border:1px solid #50d9ff88;border-radius:50%;transform:rotateX(68deg) rotateZ(-22deg)}
-.globe:after{transform:rotateY(68deg) rotateZ(22deg);border-color:#ffd16677}
-.land{position:absolute;inset:18%;border-radius:48% 35% 55% 40%;background:linear-gradient(130deg,#55e5d0aa,#1d7f91aa 45%,transparent 46%);filter:blur(1px);transform:rotate(-24deg);clip-path:polygon(10% 8%,65% 0,83% 22%,70% 38%,92% 58%,60% 78%,43% 100%,22% 72%,0 55%,22% 35%)}
-@keyframes float{50%{transform:translateY(-12px) rotateY(12deg)}}
-.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:10px 0 70px}
-.choice,.card,.panel{background:linear-gradient(145deg,#101d32eF,#080e1ceF);border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:0 15px 45px #0005}
-.choice{cursor:pointer;text-align:left;transition:.25s;min-height:155px;color:white}
-.choice:hover{transform:translateY(-6px);border-color:var(--blue);box-shadow:0 18px 45px #1aaeff22}
-.choice .symbol{font-size:28px}
-.choice h2{margin:12px 0 6px}
-.choice p{margin:0;color:var(--muted);font-size:14px}
-.section{display:none;animation:up .4s ease}
-.section.active{display:block}
-@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:15px 0 24px}
-.back,.secondary{background:#0b1728;border:1px solid #2b4565;color:#dcecff;border-radius:11px;padding:10px 14px;cursor:pointer}
-.plans{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
-.card{padding:28px}
-.card.premium{border-color:#80652c;box-shadow:0 15px 50px #8a671322}
-.tag{font-size:11px;letter-spacing:2px;color:var(--blue);font-weight:800}
-.premium .tag{color:var(--gold)}
-.card h2{font-size:26px;margin:10px 0}
-.price{font-size:39px;font-weight:900;color:#73e6b0}
-.premium .price{color:var(--gold)}
-.price small{font-size:13px;color:var(--muted);font-weight:500}
-.features{list-style:none;padding:0;margin:20px 0 24px}
-.features li{padding:9px 0;border-bottom:1px solid #ffffff0d;color:#d4dfef}
-.features li:before{content:'✦';color:var(--blue);margin-right:10px}
-.premium .features li:before{color:var(--gold)}
-button{font:inherit}
-.primary{width:100%;border:0;border-radius:12px;padding:14px;font-weight:900;cursor:pointer;background:linear-gradient(110deg,#0879ae,#42d7ff);color:#03101b}
-.premium .primary{background:linear-gradient(110deg,#b87919,#ffe18a);color:#201400}
-.primary:hover{filter:brightness(1.12)}
-.muted{color:var(--muted);font-size:13px;line-height:1.6}
-.modal{position:fixed;inset:0;background:#02050ddd;backdrop-filter:blur(10px);z-index:10;display:none;align-items:center;justify-content:center;padding:16px;overflow:auto}
-.dialog{width:min(520px,100%);background:#0b1425;border:1px solid #2a4b70;border-radius:20px;padding:24px;box-shadow:0 25px 90px #000b;max-height:95vh;overflow:auto}
-.dialog h2{margin:0 0 8px;color:var(--blue)}
-label{display:block;font-size:13px;color:#c5d4e8;margin:14px 0 6px}
-input,select,textarea{width:100%;border:1px solid #29415f;background:#050b17;color:white;border-radius:10px;padding:12px;font:inherit;outline:none}
-input:focus,select:focus,textarea:focus{border-color:var(--blue)}
-.row{display:flex;gap:10px}
-.row>*{flex:1}
-#qr{display:grid;place-items:center;background:white;padding:12px;border-radius:12px;width:max-content;margin:16px auto}
-.pix{font-size:11px;word-break:break-all;color:#b4c5da;background:#050a14;padding:12px;border:1px dashed #36506e;border-radius:10px}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.actions button{flex:1}
-.chat-msg{background:#07101d;border:1px solid #20334d;border-radius:10px;padding:10px;margin:8px 0;font-size:13px;white-space:pre-wrap;word-break:break-word}
-.chat-list{max-height:220px;overflow:auto;margin:12px 0}
-.right{text-align:right}
-.foot{text-align:center;padding:40px 0;color:#71839d;font-size:12px}
-.notice{padding:12px;border-radius:10px;background:#122238;color:#bfeeff;font-size:13px;margin:12px 0}
-@media(max-width:760px){
-.choices{grid-template-columns:1fr}
-.plans{grid-template-columns:1fr}
-.hero{padding-top:35px}
-.globe-wrap{height:220px}
-.globe{width:175px;height:175px}
-.page{padding:16px}
-.top .tiny{display:none}
+body{
+    margin:0;background:
+    radial-gradient(ellipse at 15% 0%,#152c58 0,transparent 38%),
+    radial-gradient(ellipse at 90% 15%,#25154d 0,transparent 32%),
+    var(--bg);
+    color:var(--text);font-family:Arial,Helvetica,sans-serif;
+    min-height:100vh;
+}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+header{
+    position:sticky;top:0;z-index:10;
+    background:rgba(7,11,22,.88);backdrop-filter:blur(16px);
+    border-bottom:1px solid var(--border);
+}
+.nav{
+    max-width:1200px;margin:auto;padding:15px 22px;
+    display:flex;align-items:center;justify-content:space-between;gap:15px;
+}
+.logo{font-size:25px;font-weight:1000;letter-spacing:2px}
+.logo span{color:var(--blue)}
+.navlinks{display:flex;gap:7px;flex-wrap:wrap}
+.navlinks button,.tab{
+    border:1px solid transparent;background:transparent;
+    color:var(--muted);padding:10px 13px;border-radius:10px;
+}
+.navlinks button:hover,.navlinks button.active,.tab.active{
+    color:white;background:#172b4c;border-color:#315b91;
+}
+main{max-width:1200px;margin:auto;padding:28px 22px 70px}
+.hero{
+    min-height:310px;padding:45px 35px;border:1px solid var(--border);
+    border-radius:24px;background:
+    linear-gradient(110deg,rgba(8,18,38,.97),rgba(20,37,72,.83)),
+    radial-gradient(circle at 80% 30%,#3c4eaa,transparent 45%);
+    display:flex;align-items:center;justify-content:space-between;gap:25px;
+    overflow:hidden;
+}
+.hero h1{font-size:clamp(38px,6vw,66px);margin:0 0 12px;line-height:1.02}
+.hero h1 span{color:var(--blue)}
+.hero p{color:#c1cee4;max-width:570px;line-height:1.6}
+.hero-art{font-size:100px;filter:drop-shadow(0 0 25px #378dff66)}
+.pill{
+    display:inline-block;padding:7px 12px;border-radius:30px;
+    background:#123b36;color:#6df0bc;font-size:12px;font-weight:bold;
+}
+.pill.soon{background:#342b16;color:#ffda7b}
+.section{margin-top:35px}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h2{font-size:25px;margin:0 0 15px}
+h3{margin:0 0 9px}
+.muted{color:var(--muted)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}
+.tab{background:#101a2e;border:1px solid var(--border);font-weight:bold}
+.grid{
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;
+}
+.card{
+    background:linear-gradient(150deg,#14223b,#0d1527);
+    border:1px solid var(--border);border-radius:17px;padding:18px;
+    transition:.2s;display:flex;flex-direction:column;min-height:225px;
+}
+.card:hover{transform:translateY(-4px);border-color:#448bd0}
+.card-icon{
+    height:90px;border-radius:12px;background:#0a1428;
+    display:grid;place-items:center;font-size:48px;margin-bottom:15px;
+}
+.price{font-size:23px;font-weight:900;color:#74e5bd;margin:12px 0}
+.card p{color:var(--muted);font-size:14px;line-height:1.5;flex:1}
+.primary,.secondary,.danger{
+    border:0;border-radius:10px;padding:12px 15px;font-weight:800;
+}
+.primary{background:linear-gradient(100deg,#218fe8,#7455ed);color:white}
+.primary:hover{filter:brightness(1.13)}
+.secondary{background:#1c2d49;color:#dceaff;border:1px solid #314d73}
+.danger{background:#54222c;color:#ffdce0}
+button:disabled{opacity:.5;cursor:not-allowed}
+.panel{
+    background:linear-gradient(145deg,#121e34,#0d1526);
+    border:1px solid var(--border);border-radius:18px;padding:22px;margin-top:15px;
+}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.field{display:flex;flex-direction:column;gap:7px;margin-bottom:13px}
+.field label{font-size:13px;color:#b8c7df;font-weight:bold}
+input,textarea,select{
+    width:100%;background:#080f1e;color:white;
+    border:1px solid #2a3d5b;border-radius:10px;padding:12px;
+    outline:none;
+}
+input:focus,textarea:focus,select:focus{border-color:var(--blue)}
+textarea{min-height:110px;resize:vertical}
+.notice{padding:13px;border-radius:11px;background:#172a45;color:#c7d9f5;line-height:1.5}
+.notice.success{background:#12352e;color:#9df1ce}
+.notice.warning{background:#392d17;color:#ffe0a0}
+.hidden{display:none!important}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.order-code{font-size:24px;letter-spacing:3px;color:#78c8ff;font-weight:900}
+.message{
+    background:#172640;border:1px solid var(--border);border-radius:12px;
+    padding:12px;margin:8px 0;max-width:85%;
+}
+.message.mine{margin-left:auto;background:#193b54}
+.message small{display:block;color:#91a7c8;margin-top:7px;font-size:11px}
+.review{border-bottom:1px solid var(--border);padding:14px 0}
+.stars{color:#ffd36b;letter-spacing:2px}
+footer{border-top:1px solid var(--border);padding:25px;text-align:center;color:var(--muted)}
+.modal{
+    position:fixed;inset:0;z-index:30;background:#000b;
+    display:grid;place-items:center;padding:15px;
+}
+.modal-box{
+    width:min(520px,100%);max-height:90vh;overflow:auto;
+    background:#101b30;border:1px solid #35547b;border-radius:18px;padding:23px;
+}
+.modal-top{display:flex;justify-content:space-between;align-items:center}
+.close{background:transparent;border:0;color:white;font-size:25px}
+.admin-order{border:1px solid var(--border);padding:14px;border-radius:12px;margin:10px 0}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){
+    .nav{align-items:flex-start;flex-direction:column}
+    .navlinks{width:100%;overflow-x:auto;flex-wrap:nowrap}
+    .navlinks button{white-space:nowrap}
+    .hero{padding:28px 22px}.hero-art{font-size:55px}
+    .grid{grid-template-columns:1fr}
+    .form-grid{grid-template-columns:1fr}
 }
 </style>
 </head>
 <body>
-<canvas id="stars"></canvas>
-<main class="page">
-<nav class="top">
-<div class="brand">ZORVANYX<span style="color:var(--blue)">.</span></div>
-<div class="tiny">PORTAL OFICIAL • JAVA EDITION</div>
-</nav>
 
-<header class="hero">
-<div class="eyebrow">✦ UM NOVO UNIVERSO COMEÇA AQUI ✦</div>
-<h1>ZONE OF REALMS</h1>
-<p>Entre no universo ZORVANYX. Escolha sua experiência e descubra o que preparamos para você.</p>
-<div class="globe-wrap"><div class="globe"><div class="land"></div></div></div>
+<header>
+    <div class="nav">
+        <div class="logo">ZOR<span>VANYX</span></div>
+        <nav class="navlinks">
+            <button class="active" data-page="inicio">Início</button>
+            <button data-page="loja">Loja</button>
+            <button data-page="denuncias">Denúncias</button>
+            <button data-page="chat">Chat</button>
+            <button data-page="avaliacoes">Avaliações</button>
+            <button data-page="atualizacoes">Atualizações</button>
+        </nav>
+    </div>
 </header>
 
-<section id="home" class="section active">
-<div class="choices">
-<button class="choice" onclick="mostrar('roblox')">
-<div class="symbol">◈</div><h2>ROBLOX</h2>
-<p>Uma nova experiência está sendo preparada. <b>Chegando em breve...</b></p>
-</button>
-<button class="choice" onclick="mostrar('discord')">
-<div class="symbol">◎</div><h2>DISCORD</h2>
-<p>Entre na comunidade oficial e acompanhe as novidades.</p>
-</button>
-<button class="choice" onclick="mostrar('minecraft')">
-<div class="symbol">▣</div><h2>MINECRAFT</h2>
-<p>Acesse a loja oficial e conheça os planos VIP.</p>
-</button>
-</div>
-</section>
+<main>
+    <section id="page-inicio">
+        <div class="hero">
+            <div>
+                <span class="pill">SERVIDOR MINECRAFT</span>
+                <h1>Bem-vindo à<br><span>ZORVANYX</span></h1>
+                <p>Entre na loja oficial, escolha seus produtos e acompanhe seu pedido. Sua aventura começa aqui!</p>
+                <div class="row">
+                    <button class="primary" onclick="showPage('loja')">ENTRAR NA LOJA</button>
+                    <button class="secondary" onclick="showPage('atualizacoes')">VER NOVIDADES</button>
+                </div>
+            </div>
+            <div class="hero-art">⚔️</div>
+        </div>
 
-<section id="roblox" class="section">
-<div class="section-head">
-<button class="back" onclick="mostrar('home')">← Voltar</button>
-<span class="eyebrow">ROBLOX</span>
-</div>
-<div class="panel" style="text-align:center;padding:55px 20px">
-<div style="font-size:45px">◈</div>
-<h2>Chegando em breve...</h2>
-<p class="muted">Estamos preparando essa experiência para você.</p>
-</div>
-</section>
+        <div class="section">
+            <h2>Escolha sua plataforma</h2>
+            <div class="grid">
+                <div class="card">
+                    <div class="card-icon">⛏️</div>
+                    <h3>Minecraft</h3>
+                    <p>VIPs, caixas, baús de pet e kits para sua aventura.</p>
+                    <button class="primary" onclick="showPage('loja')">ENTRAR NO MINECRAFT</button>
+                </div>
+                <div class="card">
+                    <div class="card-icon">🎮</div>
+                    <h3>Roblox</h3>
+                    <p>Estamos preparando novidades para esta plataforma.</p>
+                    <span class="pill soon">EM BREVE</span>
+                </div>
+            </div>
+        </div>
+    </section>
 
-<section id="discord" class="section">
-<div class="section-head">
-<button class="back" onclick="mostrar('home')">← Voltar</button>
-<span class="eyebrow">COMUNIDADE</span>
-</div>
-<div class="panel" style="text-align:center;padding:45px 20px">
-<h2>Entre no Discord ZORVANYX</h2>
-<p class="muted">Use o convite oficial para participar da comunidade.</p>
-<p id="discordText" class="pix" style="max-width:520px;margin:18px auto">Convite não configurado.</p>
-<div class="actions" style="max-width:400px;margin:12px auto">
-<button class="primary" onclick="copiarDiscord()">Copiar convite</button>
-<button class="secondary" onclick="abrirDiscord()">Abrir Discord</button>
-</div>
-</div>
-</section>
+    <section id="page-loja" class="hidden">
+        <h2>Loja ZORVANYX</h2>
+        <p class="muted">Escolha uma categoria para visualizar os produtos.</p>
+        <div class="tabs" id="category-tabs">
+            <button class="tab active" data-category="VIPs">VIPs</button>
+            <button class="tab" data-category="Caixas!">Caixas!</button>
+            <button class="tab" data-category="Baús de pet!">Baús de pet!</button>
+            <button class="tab" data-category="Kits!">Kits!</button>
+        </div>
+        <div id="product-grid" class="grid"></div>
+        <div class="panel">
+            <h3>Como funciona a compra?</h3>
+            <p class="muted">Você escolhe o produto, informa seu nick e gera um pedido. O pagamento é conferido manualmente pela administração. Depois da confirmação, a entrega é feita dentro do servidor.</p>
+        </div>
+    </section>
 
-<section id="minecraft" class="section">
-<div class="section-head">
-<button class="back" onclick="mostrar('home')">← Voltar</button>
-<span class="eyebrow">MINECRAFT JAVA • VIPS</span>
-</div>
-<div class="plans">
-<article class="card">
-<div class="tag">PLANO MENSAL • 30 DIAS</div>
-<h2>✦ VIP NORMAL</h2>
-<div class="price">R$ 8,00 <small>/ 30 dias</small></div>
-<ul class="features">
-<li>1 Baú de Pet Raro na ativação</li>
-<li>/vipkit1 a cada 3 dias</li>
-<li>Shulker Azul Claro com equipamentos</li>
-<li>Armadura de Ferro com molde Silence</li>
-<li>Espada, picareta e machado de diamante</li>
-<li>Maçãs douradas e totem</li>
-</ul>
-<button class="primary" onclick="abrirCompra('normal')">Comprar VIP Normal</button>
-</article>
+    <section id="page-denuncias" class="hidden">
+        <h2>Enviar denúncia</h2>
+        <p class="muted">Use este espaço para relatar problemas relacionados ao servidor.</p>
+        <div class="panel">
+            <form id="report-form">
+                <div class="field"><label>Seu nick</label><input id="report-nick" maxlength="16" required></div>
+                <div class="field"><label>Assunto</label><input id="report-subject" maxlength="100" required placeholder="Ex.: jogador, bug, problema..."></div>
+                <div class="field"><label>Descrição</label><textarea id="report-description" maxlength="2000" required></textarea></div>
+                <button class="primary">ENVIAR DENÚNCIA</button>
+            </form>
+            <div id="report-result"></div>
+        </div>
+    </section>
 
-<article class="card premium">
-<div class="tag">PLANO PREMIUM • 30 DIAS</div>
-<h2>✦ VIP PREMIUM</h2>
-<div class="price">R$ 29,90 <small>/ 30 dias</small></div>
-<ul class="features">
-<li>1 Baú de Pet Raro na ativação</li>
-<li>/vipkit2 a cada 3 dias</li>
-<li>Shulker Dourada com equipamentos</li>
-<li>Armadura Full Diamante com molde Silence</li>
-<li>Espada de Netherite e ferramentas de diamante</li>
-<li>Maçãs douradas e totem</li>
-</ul>
-<button class="primary" onclick="abrirCompra('premium')">Comprar VIP Premium</button>
-</article>
-</div>
-<p class="muted" style="text-align:center;margin:20px">A entrega é manual após a conferência do pagamento. Não envie senha da sua conta Minecraft.</p>
-</section>
+    <section id="page-chat" class="hidden">
+        <h2>Chat com o vendedor</h2>
+        <p class="muted">Informe o código e a chave de acesso que recebeu ao criar seu pedido.</p>
+        <div class="panel">
+            <div class="form-grid">
+                <div class="field"><label>Código do pedido</label><input id="chat-code" placeholder="Ex.: AB12CD34"></div>
+                <div class="field"><label>Chave de acesso</label><input id="chat-token" placeholder="Chave recebida no pedido"></div>
+            </div>
+            <button class="primary" onclick="openChat()">ABRIR CONVERSA</button>
+            <div id="chat-area" class="hidden">
+                <hr style="border-color:var(--border);margin:20px 0">
+                <div id="chat-messages"></div>
+                <div class="field">
+                    <label>Mensagem</label>
+                    <textarea id="chat-input" maxlength="1000" placeholder="Escreva sua mensagem..."></textarea>
+                </div>
+                <button class="primary" onclick="sendChatMessage()">ENVIAR MENSAGEM</button>
+            </div>
+            <div id="chat-result"></div>
+        </div>
+    </section>
 
-<section id="customer" class="section">
-<div class="section-head">
-<button class="back" onclick="mostrar('home')">← Início</button>
-<span class="eyebrow">ÁREA DO PEDIDO</span>
-</div>
-<div class="panel">
-<h2>Seu pedido <span id="orderCode" style="color:var(--blue)"></span></h2>
-<p id="orderInfo" class="muted"></p>
-<div class="notice">Guarde o código do pedido e este acesso. Você pode conversar com a administração por aqui.</div>
-<div id="chatMessages" class="chat-list"></div>
-<textarea id="chatInput" rows="3" placeholder="Escreva uma mensagem para a administração..."></textarea>
-<div class="actions">
-<button class="primary" onclick="enviarChat()">Enviar mensagem</button>
-<button class="secondary" onclick="atualizarChat()">Atualizar conversa</button>
-<button class="secondary" onclick="abrirDenuncia()">Denunciar vendedor</button>
-</div>
-</div>
-</section>
+    <section id="page-avaliacoes" class="hidden">
+        <h2>Avaliações</h2>
+        <p class="muted">Conte como foi sua experiência na loja.</p>
+        <div class="panel">
+            <form id="review-form">
+                <div class="field"><label>Seu nick</label><input id="review-nick" maxlength="16" required></div>
+                <div class="field">
+                    <label>Sua nota</label>
+                    <select id="review-rating">
+                        <option value="5">★★★★★ — Excelente</option>
+                        <option value="4">★★★★☆ — Muito bom</option>
+                        <option value="3">★★★☆☆ — Bom</option>
+                        <option value="2">★★☆☆☆ — Regular</option>
+                        <option value="1">★☆☆☆☆ — Ruim</option>
+                    </select>
+                </div>
+                <div class="field"><label>Comentário</label><textarea id="review-comment" maxlength="1000" required></textarea></div>
+                <button class="primary">PUBLICAR AVALIAÇÃO</button>
+            </form>
+            <div id="review-result"></div>
+        </div>
+        <div class="section">
+            <h2>O que os jogadores dizem</h2>
+            <div id="reviews-list" class="panel">Carregando avaliações...</div>
+        </div>
+    </section>
 
-<footer class="foot">
-ZORVANYX • ZONE OF REALMS<br>
-Portal independente da comunidade. Minecraft é uma marca da Mojang.
-</footer>
+    <section id="page-atualizacoes" class="hidden">
+        <h2>Atualizações</h2>
+        <p class="muted">Novidades, avisos e notícias da ZORVANYX.</p>
+        <div id="updates-list" class="panel">Carregando atualizações...</div>
+    </section>
+
+    <section id="page-pedido" class="hidden">
+        <h2>Seu pedido</h2>
+        <div class="panel">
+            <p class="muted">Guarde o código e a chave de acesso para acompanhar o pedido e conversar com o vendedor.</p>
+            <div class="order-code" id="order-code-display"></div>
+            <p id="order-details"></p>
+            <div class="notice warning">
+                O pedido ainda precisa ser conferido pela administração. Fazer o pedido não significa que o pagamento já foi confirmado.
+            </div>
+            <div class="field" style="margin-top:15px">
+                <label>PIX — chave do recebedor</label>
+                <input id="pix-key-display" readonly>
+                <button class="secondary" onclick="copyPix()">COPIAR CHAVE PIX</button>
+            </div>
+            <p id="pix-receiver" class="muted"></p>
+            <div class="notice">Depois de pagar, use o Chat e informe seu código do pedido para falar com o vendedor.</div>
+            <button class="primary" onclick="showPage('chat')">IR PARA O CHAT</button>
+            <button class="secondary" onclick="showPage('loja')">VOLTAR À LOJA</button>
+        </div>
+    </section>
+
+    <section id="page-admin" class="hidden">
+        <h2>Painel administrativo</h2>
+        <div class="panel">
+            <div class="field"><label>Chave administrativa</label><input type="password" id="admin-key" autocomplete="off"></div>
+            <button class="primary" onclick="loadAdmin()">ENTRAR NO PAINEL</button>
+            <div id="admin-result"></div>
+        </div>
+        <div id="admin-content" class="hidden">
+            <div class="section">
+                <h2>Pedidos</h2>
+                <div id="admin-orders"></div>
+            </div>
+            <div class="section">
+                <h2>Mensagens recebidas</h2>
+                <div id="admin-messages"></div>
+            </div>
+            <div class="section">
+                <h2>Denúncias</h2>
+                <div id="admin-reports"></div>
+            </div>
+            <div class="section">
+                <h2>Publicar atualização</h2>
+                <div class="field"><label>Título</label><input id="update-title"></div>
+                <div class="field"><label>Conteúdo</label><textarea id="update-content"></textarea></div>
+                <button class="primary" onclick="publishUpdate()">PUBLICAR</button>
+            </div>
+        </div>
+    </section>
 </main>
 
-<div class="modal" id="buyModal">
-<div class="dialog">
-<h2 id="buyTitle">Finalizar pedido</h2>
-<p class="muted">Informe seu nick exatamente como aparece no Minecraft Java.</p>
-<label>Nick Minecraft (diferencia maiúsculas e minúsculas no cadastro)</label>
-<input id="nick" maxlength="16" placeholder="Ex: MeuNick123" autocomplete="off">
-<label>Tipo de conta / inicializador</label>
-<select id="account">
-<option value="java_original">Minecraft Original (conta Microsoft)</option>
-<option value="tlauncher">TLauncher</option>
-</select>
-<div class="notice">Não informe sua senha. A opção escolhida é apenas uma informação para a equipe; a entrada no servidor depende da configuração de autenticação do servidor.</div>
-<div class="actions">
-<button class="primary" onclick="criarPedido()">Gerar pedido e PIX</button>
-<button class="secondary" onclick="fecharCompra()">Cancelar</button>
-</div>
-<p id="buyError" class="muted"></p>
-</div>
-</div>
+<footer>
+    <div class="logo">ZOR<span>VANYX</span></div>
+    <p>Loja oficial • Minecraft</p>
+    <p>Compras com confirmação manual pela administração.</p>
+    <a id="discord-link" href="#" target="_blank" style="color:#79bfff"></a>
+</footer>
 
-<div class="modal" id="pixModal">
-<div class="dialog">
-<h2>Pagamento via PIX</h2>
-<p id="pixInfo" class="muted"></p>
-<div id="qr"></div>
-<div id="pixCode" class="pix"></div>
-<div class="actions">
-<button class="primary" onclick="copiarPix()">Copiar PIX Copia e Cola</button>
-<button class="secondary" onclick="fecharPix()">Fechar</button>
-</div>
-<p class="muted">O pagamento será conferido manualmente. Depois da confirmação, a equipe fará a entrega do VIP no servidor.</p>
-</div>
-</div>
-
-<div class="modal" id="reportModal">
-<div class="dialog">
-<h2>Denunciar vendedor</h2>
-<label>Motivo</label>
-<select id="reportReason">
-<option>Não entregou o produto</option>
-<option>Atendimento inadequado</option>
-<option>Solicitou dados/senha da conta</option>
-<option>Outro problema</option>
-</select>
-<label>Conte o que aconteceu</label>
-<textarea id="reportDetails" rows="4" maxlength="1200" placeholder="Descreva o ocorrido..."></textarea>
-<div class="actions">
-<button class="primary" onclick="enviarDenuncia()">Enviar denúncia</button>
-<button class="secondary" onclick="fecharDenuncia()">Cancelar</button>
-</div>
-<p id="reportMsg" class="muted"></p>
-</div>
+<div id="purchase-modal" class="modal hidden">
+    <div class="modal-box">
+        <div class="modal-top">
+            <h2>Finalizar pedido</h2>
+            <button class="close" onclick="closePurchase()">×</button>
+        </div>
+        <p id="selected-product" class="muted"></p>
+        <form id="purchase-form">
+            <div class="field"><label>Nick do Minecraft</label><input id="minecraft-nick" maxlength="16" required placeholder="SeuNick"></div>
+            <div class="field">
+                <label>Tipo de conta</label>
+                <select id="account-type">
+                    <option value="original">Original</option>
+                    <option value="pirata">Pirata / TLauncher</option>
+                </select>
+            </div>
+            <button class="primary" style="width:100%">CRIAR PEDIDO</button>
+        </form>
+        <div id="purchase-result"></div>
+    </div>
 </div>
 
 <script>
-const DISCORD_LINK='__DISCORD_LINK__';
-let planoAtual='normal',pedido=null,pixAtual='';
+let products = [];
+let selectedProduct = null;
+let currentOrder = null;
+let currentCategory = "VIPs";
+let adminKey = "";
 
-function mostrar(id){
-    document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
-    document.getElementById(id).classList.add('active');
-    window.scrollTo({top:0,behavior:'smooth'});
+const $ = id => document.getElementById(id);
+
+async function api(url, options={}) {
+    const response = await fetch(url, {
+        ...options,
+        headers: {"Content-Type":"application/json", ...(options.headers || {})}
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "Ocorreu um erro.");
+    return data;
 }
 
-function abrirCompra(p){
-    planoAtual=p;
-    document.getElementById('buyTitle').textContent=
-        p==='premium'?'VIP PREMIUM • R$ 29,90':'VIP NORMAL • R$ 8,00';
-    document.getElementById('buyError').textContent='';
-    document.getElementById('buyModal').style.display='flex';
+function showPage(page) {
+    document.querySelectorAll("main > section").forEach(s => s.classList.add("hidden"));
+    $("page-" + page).classList.remove("hidden");
+    document.querySelectorAll(".navlinks button").forEach(b => {
+        b.classList.toggle("active", b.dataset.page === page);
+    });
+    window.scrollTo({top:0,behavior:"smooth"});
+    if(page === "avaliacoes") loadReviews();
+    if(page === "atualizacoes") loadUpdates();
+    if(page === "loja") renderProducts();
 }
 
-function fecharCompra(){
-    document.getElementById('buyModal').style.display='none';
+document.querySelectorAll(".navlinks button").forEach(button => {
+    button.addEventListener("click", () => showPage(button.dataset.page));
+});
+
+document.querySelectorAll("[data-category]").forEach(button => {
+    button.addEventListener("click", () => {
+        currentCategory = button.dataset.category;
+        document.querySelectorAll("[data-category]").forEach(b => b.classList.remove("active"));
+        button.classList.add("active");
+        renderProducts();
+    });
+});
+
+async function loadProducts() {
+    try {
+        const data = await api("/api/products");
+        products = data.products || [];
+        renderProducts();
+    } catch(e) {
+        $("product-grid").innerHTML = `<div class="notice">${escapeHtml(e.message)}</div>`;
+    }
 }
 
-async function criarPedido(){
-    const nick=document.getElementById('nick').value.trim();
-    const tipo=document.getElementById('account').value;
+function productIcon(category, id) {
+    if(category === "VIPs") return id === "vip_premium" ? "👑" : "🛡️";
+    if(category === "Caixas!") return id.includes("lendaria") ? "🌟" : "🎁";
+    if(category === "Baús de pet!") return "🐾";
+    return "⚔️";
+}
 
-    if(!/^[A-Za-z0-9_]{3,16}$/.test(nick)){
-        document.getElementById('buyError').textContent=
-            'Nick inválido: use de 3 a 16 letras, números ou _. Confira cada caractere.';
+function money(value) {
+    return Number(value).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+}
+
+function renderProducts() {
+    const list = products.filter(p => p.category === currentCategory);
+    $("product-grid").innerHTML = list.map(p => `
+        <article class="card">
+            <div class="card-icon">${productIcon(p.category,p.id)}</div>
+            <h3>${escapeHtml(p.name)}</h3>
+            <p>${escapeHtml(p.description)}</p>
+            <div class="price">${money(p.price)}</div>
+            <button class="primary" onclick="beginPurchase('${p.id}')">ESCOLHER PRODUTO</button>
+        </article>
+    `).join("") || `<div class="notice">Nenhum produto nesta categoria.</div>`;
+}
+
+function beginPurchase(id) {
+    selectedProduct = products.find(p => p.id === id);
+    if(!selectedProduct) return;
+    $("selected-product").textContent = `${selectedProduct.name} — ${money(selectedProduct.price)}`;
+    $("purchase-result").innerHTML = "";
+    $("minecraft-nick").value = "";
+    $("purchase-modal").classList.remove("hidden");
+}
+
+function closePurchase() {
+    $("purchase-modal").classList.add("hidden");
+}
+
+$("purchase-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    if(!selectedProduct) return;
+
+    const button = event.submitter;
+    button.disabled = true;
+    button.textContent = "CRIANDO PEDIDO...";
+
+    try {
+        const result = await api("/api/orders", {
+            method:"POST",
+            body:JSON.stringify({
+                nickname:$("minecraft-nick").value.trim(),
+                account_type:$("account-type").value,
+                product_id:selectedProduct.id
+            })
+        });
+
+        currentOrder = result;
+        $("order-code-display").textContent = result.code;
+        $("order-details").textContent =
+            `${result.nickname} • ${result.product} • ${money(result.price)} • ${result.status}`;
+        $("pix-key-display").value = result.pix_key || "Chave PIX ainda não configurada.";
+        $("pix-receiver").textContent = result.pix_receiver ? `Recebedor: ${result.pix_receiver}` : "";
+        $("chat-code").value = result.code;
+        $("chat-token").value = result.access_token;
+
+        closePurchase();
+        showPage("pedido");
+    } catch(e) {
+        $("purchase-result").innerHTML = `<div class="notice warning">${escapeHtml(e.message)}</div>`;
+    } finally {
+        button.disabled = false;
+        button.textContent = "CRIAR PEDIDO";
+    }
+});
+
+async function copyPix() {
+    const value = $("pix-key-display").value;
+    if(!value || value.includes("não configurada")) return alert("A chave PIX ainda não foi configurada.");
+    try {
+        await navigator.clipboard.writeText(value);
+        alert("Chave PIX copiada!");
+    } catch(e) {
+        $("pix-key-display").select();
+        document.execCommand("copy");
+        alert("Chave PIX copiada!");
+    }
+}
+
+$("report-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    try {
+        await api("/api/reports", {
+            method:"POST",
+            body:JSON.stringify({
+                nickname:$("report-nick").value.trim(),
+                subject:$("report-subject").value.trim(),
+                description:$("report-description").value.trim()
+            })
+        });
+        $("report-result").innerHTML = `<p class="notice success">Denúncia enviada para análise.</p>`;
+        event.target.reset();
+    } catch(e) {
+        $("report-result").innerHTML = `<p class="notice warning">${escapeHtml(e.message)}</p>`;
+    }
+});
+
+function chatCredentials() {
+    return {
+        code:$("chat-code").value.trim().toUpperCase(),
+        token:$("chat-token").value.trim()
+    };
+}
+
+async function openChat() {
+    const {code,token} = chatCredentials();
+    if(!code || !token) {
+        $("chat-result").textContent = "Informe o código e a chave de acesso.";
         return;
     }
-
-    try{
-        let r=await fetch('/api/pedidos',{
-            method:'POST',
-            headers:{'Content-Type':'application/json'},
-            body:JSON.stringify({nick,plano:planoAtual,tipo_conta:tipo})
-        });
-
-        let d=await r.json();
-        if(!r.ok)throw Error(d.erro||'Não foi possível criar o pedido.');
-
-        pedido={id:d.id,token:d.chat_token,nick:d.nick};
-        localStorage.setItem('zorvanyx_pedido',JSON.stringify(pedido));
-        pixAtual=d.pix;
-
-        fecharCompra();
-
-        document.getElementById('pixInfo').textContent=
-            `${d.plano} • ${nick} • R$ ${Number(d.valor).toFixed(2)} • Pedido ${d.id}`;
-        document.getElementById('pixCode').textContent=pixAtual;
-
-        let q=document.getElementById('qr');
-        q.innerHTML='';
-        new QRCode(q,{text:pixAtual,width:190,height:190});
-
-        document.getElementById('pixModal').style.display='flex';
-        document.getElementById('orderCode').textContent='#'+d.id;
-        document.getElementById('orderInfo').textContent=
-            `Nick: ${d.nick} • ${d.plano} • Pedido ${d.id}. Guarde este navegador para continuar a conversa.`;
-
-        mostrar('customer');
-        await atualizarChat();
-    }catch(e){
-        document.getElementById('buyError').textContent=e.message;
+    try {
+        await api(`/api/orders/${encodeURIComponent(code)}?token=${encodeURIComponent(token)}`);
+        $("chat-area").classList.remove("hidden");
+        $("chat-result").textContent = "";
+        await refreshChat();
+    } catch(e) {
+        $("chat-result").textContent = e.message;
     }
 }
 
-async function copiarPix(){
-    try{
-        await navigator.clipboard.writeText(pixAtual);
-        alert('Código PIX copiado. Confira o valor e o recebedor no seu banco antes de pagar.');
-    }catch(e){
-        alert('Não foi possível copiar automaticamente. Selecione e copie o código na tela.');
-    }
-}
-
-function fecharPix(){
-    document.getElementById('pixModal').style.display='none';
-}
-
-function headersChat(){
-    return {'Content-Type':'application/json','X-Chat-Token':pedido.token};
-}
-
-async function atualizarChat(){
-    if(!pedido)return;
-
-    try{
-        let r=await fetch('/api/chat/'+encodeURIComponent(pedido.id),{
-            headers:headersChat()
-        });
-        let d=await r.json();
-        if(!r.ok)throw Error(d.erro);
-
-        let box=document.getElementById('chatMessages');
-        box.innerHTML=d.mensagens.map(m=>`
-            <div class="chat-msg">
-                <b>${m.remetente==='ADMIN'?'Administração':'Você'}</b>
-                • ${new Date(m.criado).toLocaleString('pt-BR')}<br>
-                ${escapeHtml(m.mensagem)}
+async function refreshChat() {
+    const {code,token} = chatCredentials();
+    try {
+        const data = await api(`/api/orders/${encodeURIComponent(code)}/messages?token=${encodeURIComponent(token)}`);
+        $("chat-messages").innerHTML = (data.messages || []).map(m => `
+            <div class="message ${m.sender === "CLIENTE" ? "mine" : ""}">
+                <b>${escapeHtml(m.sender)}</b><br>
+                ${escapeHtml(m.message)}
+                <small>${escapeHtml(new Date(m.created_at).toLocaleString("pt-BR"))}</small>
             </div>
-        `).join('')||
-        '<p class="muted">Ainda não há mensagens. Você pode enviar uma mensagem para a equipe.</p>';
-
-        box.scrollTop=box.scrollHeight;
-    }catch(e){
-        document.getElementById('chatMessages').textContent=e.message;
+        `).join("") || `<p class="muted">Nenhuma mensagem ainda.</p>`;
+    } catch(e) {
+        $("chat-result").textContent = e.message;
     }
 }
 
-async function enviarChat(){
-    let mensagem=document.getElementById('chatInput').value.trim();
-    if(!mensagem)return;
+async function sendChatMessage() {
+    const {code,token} = chatCredentials();
+    const message = $("chat-input").value.trim();
+    if(!message) return;
 
-    try{
-        let r=await fetch('/api/chat/'+encodeURIComponent(pedido.id),{
-            method:'POST',
-            headers:headersChat(),
-            body:JSON.stringify({mensagem})
+    try {
+        await api(`/api/orders/${encodeURIComponent(code)}/messages`, {
+            method:"POST",
+            body:JSON.stringify({token,message})
         });
-        let d=await r.json();
-        if(!r.ok)throw Error(d.erro);
-
-        document.getElementById('chatInput').value='';
-        await atualizarChat();
-    }catch(e){
-        alert(e.message);
+        $("chat-input").value = "";
+        await refreshChat();
+    } catch(e) {
+        $("chat-result").textContent = e.message;
     }
 }
 
-function abrirDenuncia(){
-    document.getElementById('reportModal').style.display='flex';
+$("review-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    try {
+        await api("/api/reviews", {
+            method:"POST",
+            body:JSON.stringify({
+                nickname:$("review-nick").value.trim(),
+                rating:Number($("review-rating").value),
+                comment:$("review-comment").value.trim()
+            })
+        });
+        $("review-result").innerHTML = `<p class="notice success">Avaliação publicada!</p>`;
+        event.target.reset();
+        loadReviews();
+    } catch(e) {
+        $("review-result").innerHTML = `<p class="notice warning">${escapeHtml(e.message)}</p>`;
+    }
+});
+
+async function loadReviews() {
+    try {
+        const data = await api("/api/reviews");
+        $("reviews-list").innerHTML = (data.reviews || []).map(r => `
+            <div class="review">
+                <b>${escapeHtml(r.nickname)}</b>
+                <div class="stars">${"★".repeat(r.rating)}${"☆".repeat(5-r.rating)}</div>
+                <p>${escapeHtml(r.comment)}</p>
+            </div>
+        `).join("") || `<p class="muted">Ainda não há avaliações.</p>`;
+    } catch(e) {
+        $("reviews-list").textContent = e.message;
+    }
 }
 
-function fecharDenuncia(){
-    document.getElementById('reportModal').style.display='none';
+async function loadUpdates() {
+    try {
+        const data = await api("/api/updates");
+        $("updates-list").innerHTML = (data.updates || []).map(u => `
+            <article class="review">
+                <h3>${escapeHtml(u.title)}</h3>
+                <p>${escapeHtml(u.content).replace(/\n/g,"<br>")}</p>
+                <small class="muted">${escapeHtml(new Date(u.created_at).toLocaleString("pt-BR"))}</small>
+            </article>
+        `).join("") || `<p class="muted">Nenhuma atualização publicada ainda.</p>`;
+    } catch(e) {
+        $("updates-list").textContent = e.message;
+    }
 }
 
-async function enviarDenuncia(){
-    let motivo=document.getElementById('reportReason').value;
-    let detalhes=document.getElementById('reportDetails').value.trim();
-
-    if(!detalhes){
-        document.getElementById('reportMsg').textContent='Descreva o ocorrido.';
+// Painel administrativo: abra /#admin e use o botão abaixo no console,
+// ou acesse pelo endereço /?admin=1 para exibir o atalho.
+async function loadAdmin() {
+    adminKey = $("admin-key").value.trim();
+    if(!adminKey) {
+        $("admin-result").textContent = "Digite sua chave administrativa.";
         return;
     }
 
-    try{
-        let r=await fetch('/api/denuncia/'+encodeURIComponent(pedido.id),{
-            method:'POST',
-            headers:headersChat(),
-            body:JSON.stringify({motivo,detalhes})
+    try {
+        const headers = {"X-Admin-Key":adminKey};
+        const [orders,messages,reports] = await Promise.all([
+            api("/api/admin/orders",{headers}),
+            api("/api/admin/messages",{headers}),
+            api("/api/admin/reports",{headers})
+        ]);
+
+        $("admin-content").classList.remove("hidden");
+        $("admin-result").innerHTML = `<p class="notice success">Painel conectado.</p>`;
+
+        $("admin-orders").innerHTML = (orders.orders || []).map(o => `
+            <div class="admin-order">
+                <b>${escapeHtml(o.code)} — ${escapeHtml(o.nickname)}</b>
+                <p>${escapeHtml(o.product_name)} • ${money(o.price)}</p>
+                <p>Status: <b>${escapeHtml(o.status)}</b></p>
+                <button class="secondary" onclick="adminConfirm('${o.code}')">Confirmar PIX</button>
+                <button class="primary" onclick="adminDelivered('${o.code}')">Marcar entregue</button>
+            </div>
+        `).join("") || `<p class="muted">Nenhum pedido.</p>`;
+
+        $("admin-messages").innerHTML = (messages.messages || []).map(m => `
+            <div class="admin-order">
+                <b>Pedido ${escapeHtml(m.order_code)} — ${escapeHtml(m.nickname || "")}</b>
+                <p><b>${escapeHtml(m.sender)}:</b> ${escapeHtml(m.message)}</p>
+                <input id="reply-${m.order_code}" placeholder="Responder este pedido">
+                <button class="secondary" onclick="adminReply('${m.order_code}')">Responder</button>
+            </div>
+        `).join("") || `<p class="muted">Nenhuma mensagem.</p>`;
+
+        $("admin-reports").innerHTML = (reports.reports || []).map(r => `
+            <div class="admin-order">
+                <b>${escapeHtml(r.nickname)} — ${escapeHtml(r.subject)}</b>
+                <p>${escapeHtml(r.description)}</p>
+                <small class="muted">${escapeHtml(r.status)}</small>
+            </div>
+        `).join("") || `<p class="muted">Nenhuma denúncia.</p>`;
+    } catch(e) {
+        $("admin-result").innerHTML = `<p class="notice warning">${escapeHtml(e.message)}</p>`;
+    }
+}
+
+async function adminConfirm(code) {
+    try {
+        await api(`/api/admin/orders/${code}/confirm`,{method:"POST",headers:{"X-Admin-Key":adminKey}});
+        loadAdmin();
+    } catch(e) { alert(e.message); }
+}
+
+async function adminDelivered(code) {
+    try {
+        await api(`/api/admin/orders/${code}/delivered`,{method:"POST",headers:{"X-Admin-Key":adminKey}});
+        loadAdmin();
+    } catch(e) { alert(e.message); }
+}
+
+async function adminReply(code) {
+    const input = $("reply-" + code);
+    if(!input || !input.value.trim()) return;
+    try {
+        await api(`/api/admin/messages/${code}`,{
+            method:"POST",
+            headers:{"X-Admin-Key":adminKey},
+            body:JSON.stringify({message:input.value.trim()})
         });
-        let d=await r.json();
-        if(!r.ok)throw Error(d.erro);
-
-        document.getElementById('reportMsg').textContent=d.mensagem;
-        document.getElementById('reportDetails').value='';
-    }catch(e){
-        document.getElementById('reportMsg').textContent=e.message;
-    }
+        input.value = "";
+        alert("Resposta enviada!");
+    } catch(e) { alert(e.message); }
 }
 
-function escapeHtml(s){
-    return String(s).replace(/[&<>"']/g,c=>({
-        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
-    }[c]));
+async function publishUpdate() {
+    try {
+        await api("/api/admin/updates",{
+            method:"POST",
+            headers:{"X-Admin-Key":adminKey},
+            body:JSON.stringify({
+                title:$("update-title").value.trim(),
+                content:$("update-content").value.trim()
+            })
+        });
+        $("update-title").value = "";
+        $("update-content").value = "";
+        alert("Atualização publicada!");
+        loadUpdates();
+    } catch(e) { alert(e.message); }
 }
 
-document.getElementById('discordText').textContent=
-    DISCORD_LINK||'Convite ainda não configurado no Render.';
-
-function copiarDiscord(){
-    if(!DISCORD_LINK)return alert('O convite ainda não foi configurado.');
-    navigator.clipboard.writeText(DISCORD_LINK).then(()=>alert('Convite copiado!'));
+function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    }[char]));
 }
 
-function abrirDiscord(){
-    if(DISCORD_LINK)window.open(DISCORD_LINK,'_blank','noopener');
-    else alert('O convite ainda não foi configurado.');
-}
-
-try{
-    const saved=JSON.parse(localStorage.getItem('zorvanyx_pedido')||'null');
-    if(saved&&saved.id&&saved.token){
-        pedido=saved;
-        document.getElementById('orderCode').textContent='#'+saved.id;
-        document.getElementById('orderInfo').textContent=
-            'Pedido '+saved.id+' • Nick '+saved.nick+' • Acesso restaurado neste navegador.';
-        atualizarChat();
-    }
-}catch(e){}
-
-const cv=document.getElementById('stars');
-const cx=cv.getContext('2d');
-let stars=[];
-
-function resize(){
-    cv.width=innerWidth;
-    cv.height=innerHeight;
-    stars=Array.from(
-        {length:Math.min(100,Math.floor(innerWidth/12))},
-        ()=>({
-            x:Math.random()*cv.width,
-            y:Math.random()*cv.height,
-            r:Math.random()*1.4+.2,
-            v:Math.random()*.25+.05
-        })
-    );
-}
-
-function draw(){
-    cx.clearRect(0,0,cv.width,cv.height);
-
-    for(const s of stars){
-        s.y+=s.v;
-        if(s.y>cv.height){
-            s.y=0;
-            s.x=Math.random()*cv.width;
+async function loadConfig() {
+    try {
+        const config = await api("/api/config");
+        if(config.discord_link) {
+            $("discord-link").href = config.discord_link;
+            $("discord-link").textContent = "Discord oficial";
+        } else {
+            $("discord-link").classList.add("hidden");
         }
-
-        cx.fillStyle='rgba(100,205,255,.65)';
-        cx.beginPath();
-        cx.arc(s.x,s.y,s.r,0,Math.PI*2);
-        cx.fill();
-    }
-
-    requestAnimationFrame(draw);
+    } catch(e) {}
 }
 
-addEventListener('resize',resize);
-resize();
-draw();
+loadProducts();
+loadConfig();
+loadReviews();
+loadUpdates();
+
+// Atalho do painel: abra seu site com ?admin=1
+if(new URLSearchParams(location.search).get("admin") === "1") {
+    showPage("admin");
+}
 </script>
 </body>
 </html>
